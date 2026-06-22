@@ -3,10 +3,11 @@ import type { Chord } from '~/services/mockData'
 
 const store = useSongStore()
 
-const scrollContainer = ref<HTMLElement | null>(null)
+const chordDisplayRef = ref<HTMLElement | null>(null)
 const currentChord = ref<Chord | null>(null)
 const beatActive = ref(false)
 let beatTimer: ReturnType<typeof setTimeout> | null = null
+let hasStarted = false
 
 const activeIndex = computed(() => {
   return store.chords.findIndex(
@@ -36,15 +37,22 @@ watch(activeIndex, (idx) => {
   beatActive.value = true
   beatTimer = setTimeout(() => { beatActive.value = false }, 200)
 
-  if (idx >= 0 && scrollContainer.value) {
-    const el = document.getElementById(`chord-${idx}`)
-    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-  }
+  const el = document.getElementById(`chord-${idx}`)
+  el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
 }, { immediate: true })
+
+watch(() => store.currentTime, (t) => {
+  if (t > 0 && !hasStarted) {
+    hasStarted = true
+    nextTick(() => {
+      chordDisplayRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    })
+  }
+})
 </script>
 
 <template>
-  <div v-if="store.chords.length" class="space-y-4">
+  <div v-if="store.chords.length" ref="chordDisplayRef" class="space-y-4">
     <div
       v-if="currentChord"
       class="text-center py-6 px-4 rounded-xl transition-all duration-200"
@@ -85,21 +93,16 @@ watch(activeIndex, (idx) => {
       <span>{{ formatTime(store.duration) }}</span>
     </div>
 
-    <div
-      ref="scrollContainer"
-      class="overflow-y-auto max-h-80 rounded-lg border border-gray-200 p-2"
-    >
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-        <ChordItem
-          v-for="(chord, i) in store.chords"
-          :id="`chord-${i}`"
-          :key="i"
-          :chord="chord"
-          :active="i === activeIndex"
-          :progress="i === activeIndex ? chordProgress : 0"
-          :label="`${formatTime(chord.start)} - ${formatTime(chord.end)}`"
-        />
-      </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+      <ChordItem
+        v-for="(chord, i) in store.chords"
+        :id="`chord-${i}`"
+        :key="i"
+        :chord="chord"
+        :active="i === activeIndex"
+        :progress="i === activeIndex ? chordProgress : 0"
+        :label="`${formatTime(chord.start)} - ${formatTime(chord.end)}`"
+      />
     </div>
   </div>
 </template>
