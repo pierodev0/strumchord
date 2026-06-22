@@ -57,6 +57,17 @@ function toggleView() {
   viewMode.value = viewMode.value === 'horizontal' ? 'vertical' : 'horizontal'
 }
 
+function toggleDetector() {
+  const available = store.availableDetectors.filter(d => d.available)
+  if (available.length < 2) return
+  const currentIdx = available.findIndex(d => d.name === store.detector)
+  const next = available[(currentIdx + 1) % available.length]
+  store.detector = next.name
+  if (store.url) {
+    store.submitUrl(store.url)
+  }
+}
+
 watch(activeIndex, (idx) => {
   const chord = idx >= 0 ? store.chords[idx] : null
   currentChord.value = chord
@@ -129,6 +140,14 @@ watch(() => store.currentTime, (t) => {
         <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
         </svg>
+      </button>
+
+      <button
+        class="ml-1 p-2 rounded-lg border border-gray-200 text-gray-400 hover:text-indigo-600 hover:border-indigo-300 transition-colors shrink-0 self-start font-mono text-xs font-bold tracking-wider uppercase"
+        title="Switch detector"
+        @click="toggleDetector"
+      >
+        {{ store.detector }}
       </button>
     </div>
 
