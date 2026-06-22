@@ -20,7 +20,10 @@ def analyze_song(req: AnalyzeRequest, db: Session = Depends(get_session)):
     if not video_id:
         raise HTTPException(status_code=400, detail="Invalid YouTube URL")
 
-    existing = db.query(Song).filter(Song.video_id == video_id).first()
+    existing = db.query(Song).filter(
+        Song.video_id == video_id,
+        Song.detector == req.detector,
+    ).first()
     if existing:
         chords = db.query(Chord).filter(Chord.song_id == existing.id).order_by(Chord.start).all()
         return AnalyzeResponse(
@@ -28,7 +31,7 @@ def analyze_song(req: AnalyzeRequest, db: Session = Depends(get_session)):
             title=existing.title or "",
             artist=existing.artist or "",
             duration=existing.duration or 0.0,
-            detector=req.detector,
+            detector=existing.detector,
             chords=[ChordSchema(start=c.start, end=c.end, chord=c.chord) for c in chords],
         )
 
@@ -79,6 +82,7 @@ def analyze_song(req: AnalyzeRequest, db: Session = Depends(get_session)):
 
     song = Song(
         video_id=info["video_id"],
+        detector=req.detector,
         title=info["title"],
         artist=info["artist"],
         duration=info["duration"],
