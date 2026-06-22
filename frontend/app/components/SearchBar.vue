@@ -21,7 +21,7 @@ function onSubmit() {
   if (!input.value.trim()) return
   const det = store.availableDetectors.find(d => d.name === store.detector)
   if (det && !det.available) {
-    store.error = `Detector "${store.detector}" no está disponible en este sistema. Usá "librosa".`
+    store.error = `"${store.detector}" no está disponible en este sistema. Usá "librosa".`
     store.status = 'error'
     return
   }
@@ -30,7 +30,7 @@ function onSubmit() {
 
 function detectorLabel(opt: DetectorOption): string {
   const caps = opt.capabilities?.join(', ') ?? ''
-  return `${opt.name}${!opt.available ? ' (not available)' : ''}${caps ? ` — ${caps}` : ''}`
+  return `${opt.name} — ${caps}`
 }
 </script>
 
@@ -71,7 +71,6 @@ function detectorLabel(opt: DetectorOption): string {
           v-for="opt in detectorOptions"
           :key="opt.name"
           :value="opt.name"
-          :disabled="!opt.available"
         >
           {{ detectorLabel(opt) }}
         </option>
