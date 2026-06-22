@@ -46,3 +46,9 @@ try:
     ChordDetectorFactory.register("chordino", ChordinoDetector)
 except ImportError:
     pass
+
+try:
+    from app.services.chord_detection.btc_detector import BTCDetector
+    ChordDetectorFactory.register("btc", BTCDetector)
+except ImportError:
+    pass
