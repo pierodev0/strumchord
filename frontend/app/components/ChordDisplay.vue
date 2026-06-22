@@ -144,11 +144,14 @@ watch(() => store.currentTime, (t) => {
           <div
             v-for="(chord, i) in store.chords"
             :key="i"
-            class="absolute top-0 h-full flex items-center justify-center border-r border-gray-100 text-xs font-bold font-mono transition-colors duration-150"
+            class="absolute top-0 h-full flex items-center pl-3 text-xs font-bold font-mono transition-colors duration-150 border-r"
             :class="[
               i === activeIndex
-                ? 'bg-indigo-600 text-white z-10'
-                : 'bg-white text-gray-700 hover:bg-gray-50'
+                ? 'bg-indigo-600 text-white z-10 border-indigo-500'
+                : [
+                    'bg-white text-gray-700 hover:bg-gray-50 border-gray-200',
+                    i > 0 && store.chords[i - 1].chord === chord.chord ? 'opacity-40' : ''
+                  ]
             ]"
             :style="{
               left: `${getChordLeft(chord)}px`,
