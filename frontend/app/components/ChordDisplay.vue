@@ -9,6 +9,7 @@ const chordDisplayRef = ref<HTMLElement | null>(null)
 const scrollRef = ref<HTMLElement | null>(null)
 const currentChord = ref<Chord | null>(null)
 const beatActive = ref(false)
+const viewMode = ref<'horizontal' | 'vertical'>('horizontal')
 let beatTimer: ReturnType<typeof setTimeout> | null = null
 let hasStarted = false
 let scrollRaf: number | null = null
@@ -52,6 +53,10 @@ function scrollToPlayhead() {
   container.scrollLeft = Math.max(0, target)
 }
 
+function toggleView() {
+  viewMode.value = viewMode.value === 'horizontal' ? 'vertical' : 'horizontal'
+}
+
 watch(activeIndex, (idx) => {
   const chord = idx >= 0 ? store.chords[idx] : null
   currentChord.value = chord
@@ -78,30 +83,7 @@ watch(() => store.currentTime, (t) => {
 </script>
 
 <template>
-  <div v-if="store.chords.length" ref="chordDisplayRef" class="space-y-3">
-    <div
-      v-if="currentChord"
-      class="text-center py-4 px-4 rounded-xl transition-all duration-200"
-      :class="[
-        beatActive
-          ? 'bg-indigo-100 scale-[1.02]'
-          : 'bg-gray-50'
-      ]"
-    >
-      <p class="text-xs font-medium text-gray-400 uppercase tracking-widest mb-1">Now Playing</p>
-      <p
-        class="text-4xl font-bold font-mono transition-all duration-150"
-        :class="[
-          beatActive ? 'text-indigo-600 scale-110' : 'text-gray-900'
-        ]"
-      >
-        {{ currentChord.chord }}
-      </p>
-      <p class="mt-1 text-xs text-gray-400">
-        {{ formatTime(currentChord.start) }} — {{ formatTime(currentChord.end) }}
-      </p>
-    </div>
-
+  <div v-if="store.chords.length" ref="chordDisplayRef" class="space-y-2">
     <div class="flex items-center gap-2 text-xs text-gray-400">
       <span>{{ formatTime(0) }}</span>
       <div class="flex-1 bg-gray-200 rounded-full h-1.5 overflow-hidden">
@@ -113,38 +95,89 @@ watch(() => store.currentTime, (t) => {
       <span>{{ formatTime(store.duration) }}</span>
     </div>
 
-    <div
-      ref="scrollRef"
-      class="overflow-x-auto rounded-lg border border-gray-200 bg-white relative select-none"
-      style="scroll-behavior: smooth;"
-    >
+    <div class="flex items-center justify-between">
       <div
-        class="relative flex h-14"
-        :style="{ width: `${totalWidth}px` }"
+        class="flex-1 text-center py-4 px-4 rounded-xl transition-all duration-200 min-h-[112px] flex flex-col items-center justify-center"
+        :class="[
+          beatActive
+            ? 'bg-indigo-100 scale-[1.02]'
+            : 'bg-gray-50'
+        ]"
+      >
+        <p class="text-xs font-medium text-gray-400 uppercase tracking-widest mb-1">Now Playing</p>
+        <p
+          class="text-4xl font-bold font-mono transition-all duration-150"
+          :class="[
+            beatActive ? 'text-indigo-600 scale-110' : 'text-gray-900'
+          ]"
+        >
+          {{ currentChord?.chord ?? '—' }}
+        </p>
+        <p class="mt-1 text-xs text-gray-400">
+          {{ currentChord ? `${formatTime(currentChord.start)} — ${formatTime(currentChord.end)}` : '\u00A0' }}
+        </p>
+      </div>
+      <button
+        class="ml-2 p-2 rounded-lg border border-gray-200 text-gray-400 hover:text-indigo-600 hover:border-indigo-300 transition-colors shrink-0 self-start"
+        title="Toggle view"
+        @click="toggleView"
+      >
+        <svg v-if="viewMode === 'horizontal'" xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+        </svg>
+        <svg v-else xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+
+    <template v-if="viewMode === 'horizontal'">
+      <div
+        ref="scrollRef"
+        class="overflow-x-auto rounded-lg border border-gray-200 bg-white relative select-none"
+        style="scroll-behavior: smooth;"
       >
         <div
+          class="relative flex h-14"
+          :style="{ width: `${totalWidth}px` }"
+        >
+          <div
+            v-for="(chord, i) in store.chords"
+            :key="i"
+            class="absolute top-0 h-full flex items-center justify-center border-r border-gray-100 text-xs font-bold font-mono transition-colors duration-150"
+            :class="[
+              i === activeIndex
+                ? 'bg-indigo-600 text-white z-10'
+                : 'bg-white text-gray-700 hover:bg-gray-50'
+            ]"
+            :style="{
+              left: `${getChordLeft(chord)}px`,
+              width: `${getChordWidth(chord)}px`,
+            }"
+          >
+            {{ chord.chord }}
+          </div>
+
+          <div
+            class="absolute top-0 bottom-0 w-0.5 bg-red-500 z-20 pointer-events-none transition-none"
+            :style="{ left: `${playheadLeft}px` }"
+          />
+        </div>
+      </div>
+    </template>
+
+    <template v-else>
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+        <ChordItem
           v-for="(chord, i) in store.chords"
           :key="i"
-          class="absolute top-0 h-full flex items-center justify-center border-r border-gray-100 text-sm font-bold font-mono transition-colors duration-150"
-          :class="[
-            i === activeIndex
-              ? 'bg-indigo-600 text-white z-10'
-              : 'bg-white text-gray-700 hover:bg-gray-50'
-          ]"
-          :style="{
-            left: `${getChordLeft(chord)}px`,
-            width: `${getChordWidth(chord)}px`,
-          }"
-        >
-          {{ chord.chord }}
-        </div>
-
-        <div
-          class="absolute top-0 bottom-0 w-0.5 bg-red-500 z-20 pointer-events-none transition-none"
-          :style="{ left: `${playheadLeft}px` }"
+          :chord="chord"
+          :active="i === activeIndex"
+          :progress="i === activeIndex ? chordProgress : 0"
+          :label="`${formatTime(chord.start)} - ${formatTime(chord.end)}`"
         />
       </div>
-    </div>
+    </template>
 
     <div class="flex items-center gap-2 text-xs text-gray-400">
       <span>{{ formatTime(Math.max(0, store.currentTime - 5)) }}</span>

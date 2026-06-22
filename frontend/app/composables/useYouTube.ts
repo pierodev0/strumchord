@@ -52,7 +52,7 @@ export function useYouTube() {
         videoId: store.videoId,
         height: '100%',
         width: '100%',
-        playerVars: { autoplay: 1, mute: 1, rel: 0 },
+        playerVars: { autoplay: 0, rel: 0 },
         events: {
           onReady: () => { playerReady.value = true },
           onStateChange: (e: YT.OnStateChangeEvent) => {
