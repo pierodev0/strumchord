@@ -1,0 +1,11 @@
+node_modules/
+.venv/
+.output/
+.nuxt/
+__pycache__/
+*.pyc
+.env
+*.wav
+temp/
+.playwright/output/
+.playwright-cli/

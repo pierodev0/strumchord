@@ -1,0 +1,24 @@
+{
+  "browser": {
+    "browserName": "chromium",
+    "contextOptions": {
+      "viewport": { "width": 1280, "height": 720 }
+    },
+    "launchOptions": {
+      "headless": true
+    }
+  },
+  "snapshot": {
+    "mode": "full"
+  },
+  "outputDir": "./.playwright/output",
+  "outputMode": "file",
+  "imageResponses": "allow",
+  "console": {
+    "level": "warning"
+  },
+  "timeouts": {
+    "action": 5000,
+    "navigation": 30000
+  }
+}
