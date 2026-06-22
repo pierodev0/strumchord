@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { Chord, SongResult } from '~/services/mockData'
+import type { DetectorOption } from '~/services/api'
 
 export type Status = 'idle' | 'loading' | 'success' | 'error'
 
@@ -15,6 +16,8 @@ export const useSongStore = defineStore('song', () => {
   const error = ref('')
   const currentTime = ref(0)
   const useMock = ref(false)
+  const detector = ref('librosa')
+  const availableDetectors = ref<DetectorOption[]>([])
 
   function extractVideoId(raw: string): string | null {
     const patterns = [
@@ -26,6 +29,15 @@ export const useSongStore = defineStore('song', () => {
       if (m) return m[1]
     }
     return null
+  }
+
+  async function fetchDetectors() {
+    const { getDetectors } = await import('~/services/api')
+    try {
+      availableDetectors.value = await getDetectors()
+    } catch {
+      availableDetectors.value = [{ name: 'librosa', available: true, capabilities: ['major', 'minor'] }]
+    }
   }
 
   async function submitUrl(inputUrl: string) {
@@ -49,13 +61,14 @@ export const useSongStore = defineStore('song', () => {
       if (useMock.value) {
         result = await getMockResult(inputUrl)
       } else {
-        result = await analyzeSong(inputUrl)
+        result = await analyzeSong(inputUrl, detector.value)
       }
       videoId.value = result.videoId
       title.value = result.title
       artist.value = result.artist
       duration.value = result.duration
       chords.value = result.chords
+      if (result.detector) detector.value = result.detector
       currentTime.value = 0
       status.value = 'success'
     } catch (e) {
@@ -82,6 +95,7 @@ export const useSongStore = defineStore('song', () => {
 
   return {
     url, status, videoId, title, artist, duration, chords, error, currentTime, useMock,
-    submitUrl, setCurrentTime, reset, extractVideoId,
+    detector, availableDetectors,
+    submitUrl, setCurrentTime, reset, extractVideoId, fetchDetectors,
   }
 })

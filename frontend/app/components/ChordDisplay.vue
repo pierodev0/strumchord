@@ -93,6 +93,7 @@ watch(() => store.currentTime, (t) => {
         />
       </div>
       <span>{{ formatTime(store.duration) }}</span>
+      <span class="ml-1 px-1.5 py-0.5 rounded bg-gray-100 text-gray-500 font-mono text-[10px] uppercase tracking-wider">{{ store.detector }}</span>
     </div>
 
     <div class="flex items-center justify-between">

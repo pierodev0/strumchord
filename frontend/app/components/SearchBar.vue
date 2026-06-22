@@ -1,15 +1,41 @@
 <script setup lang="ts">
+import type { DetectorOption } from '~/services/api'
+
 const store = useSongStore()
 const input = ref('')
 
+const selectedDetector = computed({
+  get: () => store.detector,
+  set: (val: string) => { store.detector = val },
+})
+
+const detectorOptions = computed(() => {
+  return store.availableDetectors
+})
+
+onMounted(() => {
+  store.fetchDetectors()
+})
+
 function onSubmit() {
   if (!input.value.trim()) return
+  const det = store.availableDetectors.find(d => d.name === store.detector)
+  if (det && !det.available) {
+    store.error = `Detector "${store.detector}" no está disponible en este sistema. Usá "librosa".`
+    store.status = 'error'
+    return
+  }
   store.submitUrl(input.value.trim())
+}
+
+function detectorLabel(opt: DetectorOption): string {
+  const caps = opt.capabilities?.join(', ') ?? ''
+  return `${opt.name}${!opt.available ? ' (not available)' : ''}${caps ? ` — ${caps}` : ''}`
 }
 </script>
 
 <template>
-  <div class="w-full max-w-2xl mx-auto">
+  <div class="w-full max-w-2xl mx-auto space-y-3">
     <form @submit.prevent="onSubmit" class="flex gap-2">
       <input
         v-model="input"
@@ -33,5 +59,23 @@ function onSubmit() {
         <span v-else>Analyze</span>
       </button>
     </form>
+
+    <div class="flex items-center gap-2 text-sm text-gray-500">
+      <span class="font-medium">Detector:</span>
+      <select
+        v-model="selectedDetector"
+        class="px-3 py-1.5 rounded-lg border border-gray-300 bg-white text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+        :disabled="store.status === 'loading'"
+      >
+        <option
+          v-for="opt in detectorOptions"
+          :key="opt.name"
+          :value="opt.name"
+          :disabled="!opt.available"
+        >
+          {{ detectorLabel(opt) }}
+        </option>
+      </select>
+    </div>
   </div>
 </template>

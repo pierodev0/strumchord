@@ -9,6 +9,7 @@ export interface SongResult {
   title: string
   artist: string
   duration: number
+  detector?: string
   chords: Chord[]
 }
 
@@ -119,6 +120,6 @@ export function getMockResult(url: string): Promise<SongResult> {
     return Promise.reject(new Error('URL de YouTube no reconocida. Prueba con "In the End", "Sweet Child O\' Mine" o "Smoke on the Water".'))
   }
   return new Promise((resolve) => {
-    setTimeout(() => resolve(structuredClone(result)), 2000 + Math.random() * 2000)
+    setTimeout(() => resolve(structuredClone({ ...result, detector: 'librosa' })), 2000 + Math.random() * 2000)
   })
 }

@@ -29,6 +29,7 @@ def test_analyze_response_schema():
         title="Test Song",
         artist="Test Artist",
         duration=120.0,
+        detector="librosa",
         chords=chords,
     )
     data = resp.model_dump()
@@ -45,7 +46,7 @@ def test_analyze_response_schema():
 @patch("app.routers.songs.extract_video_id")
 @patch("app.routers.songs.extract_audio")
 @patch("app.routers.songs.load_audio")
-@patch("app.routers.songs.detect_chords")
+@patch("app.services.chord_detection.librosa_detector.LibrosaDetector.detect")
 def test_analyze_cache(mock_detect, mock_load, mock_extract, mock_vid, client):
     mock_vid.return_value = "cachetest"
     mock_extract.return_value = {
@@ -56,8 +57,9 @@ def test_analyze_cache(mock_detect, mock_load, mock_extract, mock_vid, client):
         "audio_path": "/tmp/test.wav",
     }
     mock_load.return_value = (None, 22050)
+    from app.services.chord_detection.base import ChordResult
     mock_detect.return_value = [
-        {"start": 0.0, "end": 5.0, "chord": "Am"},
+        ChordResult(start=0.0, end=5.0, chord="Am"),
     ]
 
     response1 = client.post("/api/analyze", json={"url": "https://www.youtube.com/watch?v=cachetest"})

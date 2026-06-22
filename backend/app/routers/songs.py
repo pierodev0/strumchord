@@ -4,10 +4,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from app.database import get_session
 from app.models import Song, Chord
-from app.schemas import AnalyzeRequest, AnalyzeResponse, ChordSchema
+from app.schemas import AnalyzeRequest, AnalyzeResponse, ChordSchema, DetectorInfo
 from app.services.youtube import extract_audio, extract_video_id
 from app.services.audio import load_audio, cleanup
-from app.services.chord_detector import detect_chords
+from app.services.chord_detection.factory import ChordDetectorFactory
+from app.services.chord_detection.librosa_detector import LibrosaDetector
+from app.config import settings
 
 router = APIRouter(prefix="/api", tags=["songs"])
 
@@ -26,6 +28,7 @@ def analyze_song(req: AnalyzeRequest, db: Session = Depends(get_session)):
             title=existing.title or "",
             artist=existing.artist or "",
             duration=existing.duration or 0.0,
+            detector=req.detector,
             chords=[ChordSchema(start=c.start, end=c.end, chord=c.chord) for c in chords],
         )
 
@@ -39,19 +42,40 @@ def analyze_song(req: AnalyzeRequest, db: Session = Depends(get_session)):
         raise HTTPException(status_code=500, detail=f"Failed to extract audio: {str(e)}")
 
     try:
-        y, sr = load_audio(info["audio_path"])
-    except Exception as e:
-        cleanup(info["audio_path"])
-        raise HTTPException(status_code=422, detail=f"Failed to load audio: {str(e)}")
+        detector = ChordDetectorFactory.create(req.detector)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
 
-    try:
-        chords_data = detect_chords(y, sr)
-    except Exception as e:
-        traceback.print_exc()
-        cleanup(info["audio_path"])
-        raise HTTPException(status_code=500, detail=f"Chord detection failed: {str(e)}")
+    if hasattr(detector, "available") and not detector.available:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Detector '{req.detector}' is not available on this system. Missing dependencies.",
+        )
 
-    cleanup(info["audio_path"])
+    if isinstance(detector, LibrosaDetector):
+        try:
+            y, sr = load_audio(info["audio_path"])
+        except Exception as e:
+            cleanup(info["audio_path"])
+            raise HTTPException(status_code=422, detail=f"Failed to load audio: {str(e)}")
+
+        try:
+            chords_data = detector.detect(y, sr)
+        except Exception as e:
+            traceback.print_exc()
+            cleanup(info["audio_path"])
+            raise HTTPException(status_code=500, detail=f"Chord detection failed: {str(e)}")
+
+        cleanup(info["audio_path"])
+    else:
+        try:
+            chords_data = detector.detect(info["audio_path"])
+        except Exception as e:
+            traceback.print_exc()
+            cleanup(info["audio_path"])
+            raise HTTPException(status_code=500, detail=f"Chord detection failed: {str(e)}")
+
+        cleanup(info["audio_path"])
 
     song = Song(
         video_id=info["video_id"],
@@ -62,8 +86,8 @@ def analyze_song(req: AnalyzeRequest, db: Session = Depends(get_session)):
     db.add(song)
     db.flush()
 
-    for cd in chords_data:
-        db.add(Chord(song_id=song.id, start=cd["start"], end=cd["end"], chord=cd["chord"]))
+    for c in chords_data:
+        db.add(Chord(song_id=song.id, start=c.start, end=c.end, chord=c.chord))
 
     db.commit()
 
@@ -72,8 +96,14 @@ def analyze_song(req: AnalyzeRequest, db: Session = Depends(get_session)):
         title=info["title"],
         artist=info["artist"],
         duration=info["duration"],
-        chords=[ChordSchema(**c) for c in chords_data],
+        detector=req.detector,
+        chords=[ChordSchema(start=c.start, end=c.end, chord=c.chord) for c in chords_data],
     )
+
+
+@router.get("/detectors", response_model=list[DetectorInfo])
+def list_detectors():
+    return ChordDetectorFactory.detector_info_list()
 
 
 @router.get("/health")

@@ -3,6 +3,7 @@ from pydantic import BaseModel
 
 class AnalyzeRequest(BaseModel):
     url: str
+    detector: str = "librosa"
 
 
 class ChordSchema(BaseModel):
@@ -16,4 +17,11 @@ class AnalyzeResponse(BaseModel):
     title: str
     artist: str
     duration: float
+    detector: str
     chords: list[ChordSchema]
+
+
+class DetectorInfo(BaseModel):
+    name: str
+    available: bool
+    capabilities: list[str]

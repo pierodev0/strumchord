@@ -18,6 +18,9 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:3000,http://localhost:3001,http://localhost:5173"
 
+    chord_detector: str = "librosa"
+    beat_detector: str = "librosa"
+
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 
 
