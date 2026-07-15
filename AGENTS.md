@@ -16,11 +16,17 @@ npm install -g @playwright/cli@latest    # E2E testing
 
 ## Quick Start
 
-### Windows (one command)
+### One command (recommended)
+
+```bash
+pnpm dev              # Both servers via concurrently
+```
+
+### Windows (PowerShell)
 
 ```powershell
-.\dev.ps1              # Both servers
-.\dev.ps1 -Analyze     # Servers + test analysis
+.\dev.ps1             # Both servers (wrapper around pnpm dev)
+.\dev.ps1 -Analyze    # Servers + test analysis
 ```
 
 ### Manual (two terminals)
@@ -76,6 +82,9 @@ strumchord/
 ## Key Commands
 
 ```bash
+# Root — both servers (recommended)
+pnpm dev                          # Backend + Frontend via concurrently
+
 # Frontend
 pnpm --dir frontend run dev       # Dev server (:3000)
 pnpm --dir frontend run build     # Production build
