@@ -9,3 +9,5 @@ __pycache__/
 temp/
 .playwright/output/
 .playwright-cli/
+.atl/
+.codegraph/

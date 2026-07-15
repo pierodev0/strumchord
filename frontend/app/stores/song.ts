@@ -1,9 +1,10 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { Chord, SongResult } from '~/services/mockData'
-import type { DetectorOption } from '~/services/api'
+import type { DetectorOption, BeatResult } from '~/services/api'
 
 export type Status = 'idle' | 'loading' | 'success' | 'error'
+export type ViewMode = 'horizontal' | 'vertical' | 'beatgrid'
 
 export const useSongStore = defineStore('song', () => {
   const url = ref('')
@@ -18,6 +19,13 @@ export const useSongStore = defineStore('song', () => {
   const useMock = ref(false)
   const detector = ref('librosa')
   const availableDetectors = ref<DetectorOption[]>([])
+  const viewMode = ref<ViewMode>('horizontal')
+
+  const beats = ref<number[]>([])
+  const downbeats = ref<number[]>([])
+  const bpm = ref(0)
+  const timeSignature = ref('4/4')
+  const beatDetector = ref('librosa')
 
   function extractVideoId(raw: string): string | null {
     const patterns = [
@@ -71,10 +79,61 @@ export const useSongStore = defineStore('song', () => {
       if (result.detector) detector.value = result.detector
       currentTime.value = 0
       status.value = 'success'
+
+      analyzeBeats(inputUrl)
     } catch (e) {
       error.value = e instanceof Error ? e.message : 'Error inesperado'
       status.value = 'error'
     }
+  }
+
+  async function analyzeBeats(inputUrl: string) {
+    try {
+      const { analyzeSongBeats } = await import('~/services/api')
+      if (useMock.value) {
+        generateMockBeats()
+        return
+      }
+      const result = await analyzeSongBeats(inputUrl, beatDetector.value)
+      beats.value = result.beats
+      downbeats.value = result.downbeats
+      bpm.value = result.bpm
+      timeSignature.value = result.timeSignature
+      beatDetector.value = result.beatDetector
+    } catch {
+      beats.value = []
+      downbeats.value = []
+      bpm.value = 0
+      timeSignature.value = '4/4'
+    }
+  }
+
+  function generateMockBeats() {
+    if (!duration.value) return
+    const mockBpms: Record<string, number> = {
+      'eVTXPUF4Oz4': 86,
+      '1w7OgIMMRc4': 126,
+      '6Ejga4kJUts': 115,
+    }
+    const estimatedBpm = mockBpms[videoId.value] || 120
+    const interval = 60 / estimatedBpm
+    const count = Math.floor(duration.value / interval)
+    const generatedBeats: number[] = []
+    for (let i = 0; i < count; i++) {
+      generatedBeats.push(i * interval)
+    }
+    const generatedDownbeats = generatedBeats.filter((_, i) => i % 4 === 0)
+    beats.value = generatedBeats
+    downbeats.value = generatedDownbeats
+    bpm.value = estimatedBpm
+    timeSignature.value = '4/4'
+    beatDetector.value = 'librosa'
+  }
+
+  function toggleView() {
+    const modes: ViewMode[] = ['horizontal', 'vertical', 'beatgrid']
+    const idx = modes.indexOf(viewMode.value)
+    viewMode.value = modes[(idx + 1) % modes.length]
   }
 
   function setCurrentTime(t: number) {
@@ -91,11 +150,17 @@ export const useSongStore = defineStore('song', () => {
     chords.value = []
     error.value = ''
     currentTime.value = 0
+    viewMode.value = 'horizontal'
+    beats.value = []
+    downbeats.value = []
+    bpm.value = 0
+    timeSignature.value = '4/4'
   }
 
   return {
     url, status, videoId, title, artist, duration, chords, error, currentTime, useMock,
-    detector, availableDetectors,
-    submitUrl, setCurrentTime, reset, extractVideoId, fetchDetectors,
+    detector, availableDetectors, viewMode,
+    beats, downbeats, bpm, timeSignature, beatDetector,
+    submitUrl, analyzeBeats, setCurrentTime, toggleView, reset, extractVideoId, fetchDetectors,
   }
 })
